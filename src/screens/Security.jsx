@@ -4,6 +4,9 @@ import { loadVoids, loadSales } from '../features/sales/saleStore.js'
 import { loadAdjustments } from '../features/inventory/productStore.js'
 import ShowMoreList from '../components/ShowMoreList.jsx'
 
+// Entries whose note already says everything (no quantity or reason to print)
+const NOTE_ONLY = ['Item edited', 'Discount set', 'Discount ended']
+
 // Owner only. Staff access (uses the same functions as the Staff screen)
 // and an activity log built from this phone's records of voids and stock changes.
 function buildLog() {
@@ -20,15 +23,16 @@ function buildLog() {
     })
   })
   loadAdjustments().forEach(a => {
+    const noteOnly = NOTE_ONLY.includes(a.reason)
     let text
     if (a.moved) text = `${a.reason}: ${a.itemName}, ${a.moved} ${a.unit}`
-    else if (a.reason === 'Item edited') text = `Item edited: ${a.itemName}`
+    else if (noteOnly) text = `${a.reason}: ${a.itemName}`
     else text = `Stock change: ${a.itemName} ${a.change > 0 ? '+' : ''}${a.change} ${a.unit}`
     rows.push({
       id: 'a' + a.id,
       at: a.date,
       text,
-      detail: [a.moved || a.reason === 'Item edited' ? '' : a.reason, a.note, a.by ? 'by ' + a.by : '']
+      detail: [a.moved || noteOnly ? '' : a.reason, a.note, a.by ? 'by ' + a.by : '']
         .filter(Boolean).join(' · ')
     })
   })
