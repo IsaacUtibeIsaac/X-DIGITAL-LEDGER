@@ -2,9 +2,11 @@ import { useState } from 'react'
 import {
   loadProducts, addProduct, searchProducts, describeStock, inventoryValue,
   updateProduct, adjustQuantity, loadAdjustments, lowStock,
-  moveStock, addImageSignature, clearImageSignatures, stockSplit
+  moveStock, addImageSignature, clearImageSignatures, stockSplit,
+  activeDiscount, effectivePrice
 } from '../features/inventory/productStore.js'
 import ItemEditor from '../features/inventory/ItemEditor.jsx'
+import DiscountsPanel from '../features/discounts/DiscountsPanel.jsx'
 import BarcodeScanner from '../features/scan/BarcodeScanner.jsx'
 import ImageCapture from '../features/scan/ImageCapture.jsx'
 import { MAX_PHOTOS_PER_ITEM } from '../features/scan/imageMatch.js'
@@ -25,6 +27,7 @@ export default function Inventory() {
   const [search, setSearch] = useState('')
   const [editId, setEditId] = useState(null)
   const [scanning, setScanning] = useState(false)
+  const [view, setView] = useState('items')
 
   const editItem = items.find(p => p.id === editId)
   if (editItem && canManage) {
@@ -55,6 +58,17 @@ export default function Inventory() {
     )
   }
 
+  if (view === 'discounts' && canManage) {
+    return (
+      <div className="screen">
+        <button type="button" className="small" onClick={() => { setItems(loadProducts()); setView('items') }}>
+          ← Back to inventory
+        </button>
+        <DiscountsPanel onChange={() => setItems(loadProducts())} />
+      </div>
+    )
+  }
+
   function change(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
@@ -75,6 +89,9 @@ export default function Inventory() {
       <h2>Inventory</h2>
       {canManage && (
         <>
+          <div className="rai-row">
+            <button type="button" className="small" onClick={() => setView('discounts')}>Discounts</button>
+          </div>
           <div className="grid2">
             <input name="name" placeholder="Item name" value={form.name} onChange={change} />
             <input name="brand" placeholder="Brand" value={form.brand} onChange={change} />
@@ -135,7 +152,10 @@ export default function Inventory() {
         <div key={p.id} className="row" onClick={canManage ? () => setEditId(p.id) : undefined}>
           <div>
             <b>{p.name}</b>{p.brand ? ` · ${p.brand}` : ''}{p.category ? ` · ${p.category}` : ''}{(p.imgSigs || []).length ? ' · 📷' : ''}
-            <div>{p.units.map(u => `${u.name} ₦${u.price.toLocaleString()}`).join(' · ')}</div>
+            <div>
+              {p.units.map(u => `${u.name} ₦${effectivePrice(p, u).toLocaleString()}`).join(' · ')}
+              {activeDiscount(p) && <span className="pill warn"> −{activeDiscount(p).pct}%</span>}
+            </div>
           </div>
           <span>
             On hand: {describeStock(p)}{low.has(p.id) ? ' · LOW' : ''}
