@@ -13,6 +13,7 @@ import Onboarding from './screens/Onboarding.jsx'
 import Home from './screens/Home.jsx'
 import Sell from './screens/Sell.jsx'
 import Inventory from './screens/Inventory.jsx'
+import Invoices from './screens/Invoices.jsx'
 import Customers from './screens/Customers.jsx'
 import Suppliers from './screens/Suppliers.jsx'
 import Requests from './screens/Requests.jsx'
@@ -34,6 +35,7 @@ const screens = {
   Dashboard: Home,
   Sales: Sell,
   Inventory,
+  Invoices,
   Customers,
   Suppliers,
   Requests,
@@ -55,7 +57,7 @@ const tabsByRole = {
     'Messages', 'Security', 'Services', 'Profile', 'RAI'
   ],
   Manager: [
-    'Dashboard', 'Inventory', 'Suppliers',
+    'Dashboard', 'Inventory', 'Invoices', 'Suppliers',
     'Requests', 'Receipts', 'Messages', 'Profile', 'RAI'
   ],
   Cashier: [
