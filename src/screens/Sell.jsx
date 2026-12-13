@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react'
-import { loadProducts, searchProducts, describeStock } from '../features/inventory/productStore.js'
+import {
+  loadProducts, searchProducts, describeStock, activeDiscount, effectivePrice
+} from '../features/inventory/productStore.js'
 import { recordSale, voidSale, loadSales, loadVoids, checkStock, previewCharge } from '../features/sales/saleStore.js'
 import ReceiptView from '../features/sales/ReceiptView.jsx'
 import BarcodeScanner from '../features/scan/BarcodeScanner.jsx'
@@ -14,6 +16,17 @@ const NAME_KEY = 'dl_cashier_name'
 
 function savedName() {
   try { return localStorage.getItem(NAME_KEY) || '' } catch { return '' }
+}
+
+// Price on a button: the price charged now, with the old price crossed out when a discount is running
+function PriceTag({ p, u }) {
+  const d = activeDiscount(p)
+  return (
+    <>
+      ₦{effectivePrice(p, u).toLocaleString()}
+      {d && <> <s>₦{u.price.toLocaleString()}</s> −{d.pct}%</>}
+    </>
+  )
 }
 
 export default function Sell() {
@@ -39,6 +52,7 @@ export default function Sell() {
 
   function addLine(p, unit) {
     const cur = linesRef.current
+    const price = effectivePrice(p, unit)
     const at = cur.findIndex(l => l.itemId === p.id && l.unitName === unit.name)
     const next =
       at >= 0
@@ -51,9 +65,10 @@ export default function Sell() {
               brand: p.brand,
               unitName: unit.name,
               size: unit.size,
-              price: unit.price,
+              price,
+              listPrice: unit.price,
               qty: 1,
-              receipt: wantsReceipt(p, unit)
+              receipt: wantsReceipt(p, { ...unit, price })
             }
           ]
     const problem = checkStock(next)
@@ -183,7 +198,7 @@ export default function Sell() {
               <div>
                 {p.units.map(u => (
                   <button key={u.name} onClick={() => pickMatch(p, u)}>
-                    {u.name} ₦{u.price.toLocaleString()}
+                    {u.name} <PriceTag p={p} u={u} />
                   </button>
                 ))}
               </div>
@@ -208,7 +223,7 @@ export default function Sell() {
           <div>
             {p.units.map(u => (
               <button key={u.name} onClick={() => addLine(p, u)}>
-                {u.name} ₦{u.price.toLocaleString()}
+                {u.name} <PriceTag p={p} u={u} />
               </button>
             ))}
           </div>
@@ -220,7 +235,10 @@ export default function Sell() {
       {lines.length === 0 && <p>No items yet.</p>}
       {lines.map((l, i) => (
         <div key={i} className="row">
-          <span>{l.name}{l.brand ? ` (${l.brand})` : ''} · {l.unitName} ₦{l.price.toLocaleString()}</span>
+          <span>
+            {l.name}{l.brand ? ` (${l.brand})` : ''} · {l.unitName} ₦{l.price.toLocaleString()}
+            {l.listPrice > l.price && <small> (was ₦{l.listPrice.toLocaleString()})</small>}
+          </span>
           <span>
             <button className="small" onClick={() => changeQty(i, -1)}>−</button> {l.qty}{' '}
             <button className="small" onClick={() => changeQty(i, 1)}>+</button>
