@@ -8,6 +8,13 @@ function who() {
   try { return localStorage.getItem('dl_cashier_name') || '' } catch { return '' }
 }
 
+// Today as YYYY-MM-DD on this phone's clock
+function localDate(d = new Date()) {
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
 // Every stock change, move and item edit is recorded here. The owner reads it under Security.
 function logChange(entry) {
   try {
@@ -102,6 +109,62 @@ export function describeStock(p) {
 export function stockSplit(p) {
   const store = Math.min(Math.max(Number(p.storeQty) || 0, 0), p.quantity)
   return { shelf: p.quantity - store, store }
+}
+
+// ---------- Discounts ----------
+// A discount is a percentage off every unit of an item, with an optional last day.
+// It is saved on the item, so it syncs to the cashier's price list like any other change.
+
+// The discount that applies today, or null
+export function activeDiscount(p) {
+  const d = p && p.discount
+  if (!d || !(Number(d.pct) > 0)) return null
+  if (d.until && localDate() > d.until) return null
+  return d
+}
+
+// The price the cashier charges for one unit of an item
+export function effectivePrice(p, unit) {
+  const d = activeDiscount(p)
+  if (!d) return unit.price
+  return Math.max(0, Math.round(unit.price * (1 - d.pct / 100)))
+}
+
+// d: { pct, until, reason }
+export function setDiscount(id, d) {
+  const list = loadProducts()
+  const p = list.find(x => x.id === id)
+  if (!p) return list
+  const pct = Math.min(90, Math.max(1, Math.round(Number(d.pct) || 0)))
+  const discount = {
+    pct,
+    until: d.until || '',
+    reason: (d.reason || '').trim(),
+    by: who(),
+    at: new Date().toISOString()
+  }
+  const next = list.map(x => (x.id === id ? { ...x, discount } : x))
+  save(next)
+  logChange({
+    itemId: id, itemName: p.name, change: 0, unit: p.baseUnit,
+    reason: 'Discount set',
+    note: `${pct}% off${discount.until ? ' until ' + discount.until : ''}${discount.reason ? ' · ' + discount.reason : ''}`
+  })
+  return next
+}
+
+export function endDiscount(id) {
+  const list = loadProducts()
+  const p = list.find(x => x.id === id)
+  if (!p || !p.discount) return list
+  const { discount, ...rest } = p
+  const next = list.map(x => (x.id === id ? rest : x))
+  save(next)
+  logChange({
+    itemId: id, itemName: p.name, change: 0, unit: p.baseUnit,
+    reason: 'Discount ended', note: `${discount.pct}% off ended`
+  })
+  return next
 }
 
 export function searchProducts(list, text) {
