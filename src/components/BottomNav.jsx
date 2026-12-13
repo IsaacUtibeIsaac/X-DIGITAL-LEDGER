@@ -12,6 +12,7 @@ const navIcons = {
   Dashboard: '▦',
   Sales: '＋',
   Inventory: '▤',
+  Invoices: '▣',
   Customers: '♙',
   Suppliers: '⇄',
   Requests: '☷',
