@@ -5,6 +5,7 @@ import {
   blankLine, findProduct, lineProblem, parseInvoiceText,
   applyInvoice, invoiceTag, invoiceHistory
 } from '../features/invoices/invoiceStore.js'
+import { readInvoiceImage, parseOcrText } from '../features/invoices/invoiceOcr.js'
 import PriceReview from '../features/invoices/PriceReview.jsx'
 import ShowMoreList from '../components/ShowMoreList.jsx'
 
@@ -87,7 +88,7 @@ function LineCard({ line, index, onChange, onRemove }) {
   )
 }
 
-// Manager: add a supplier invoice to inventory by typing, pasting from Excel, or uploading a CSV.
+// Manager: add a supplier invoice to inventory by photo, typing, pasting from Excel, or uploading a CSV.
 export default function Invoices() {
   const [supplier, setSupplier] = useState('')
   const [number, setNumber] = useState('')
@@ -98,6 +99,7 @@ export default function Invoices() {
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
   const [result, setResult] = useState(null)
+  const [ocr, setOcr] = useState(null)
 
   if (result) {
     return <PriceReview touched={result} onDone={() => setResult(null)} />
@@ -122,6 +124,33 @@ export default function Invoices() {
     const r = new FileReader()
     r.onload = () => setPaste(String(r.result))
     r.readAsText(file)
+  }
+
+  async function readPhoto(file) {
+    if (!file) return
+    setErr('')
+    setNote('')
+    setOcr({ label: 'Preparing the reader', pct: 0 })
+    try {
+      const text = await readInvoiceImage(file, (status, p) =>
+        setOcr({
+          label: status === 'recognizing text' ? 'Reading the photo' : 'Preparing the reader (first time needs internet)',
+          pct: Math.round(p * 100)
+        })
+      )
+      const { lines: found, skipped } = parseOcrText(text, loadProducts())
+      if (!found.length) {
+        setPaste(text)
+        setShowPaste(true)
+        setErr('Could not find clear item rows in that photo. The text it read is in the box below. Fix it into rows (name, quantity, cost each) and tap Add these lines. A flat, well-lit photo helps.')
+      } else {
+        setLines(cur => [...cur.filter(l => l.name.trim() || l.qty || l.cost), ...found])
+        setNote(`Read ${found.length} line(s) from the photo${skipped ? `, ${skipped} row(s) ignored` : ''}. The reader can make mistakes: check every name, quantity and cost.`)
+      }
+    } catch (e) {
+      setErr(e.message || 'Could not read the photo.')
+    }
+    setOcr(null)
   }
 
   function apply() {
@@ -174,11 +203,19 @@ export default function Invoices() {
       </div>
 
       <div className="rai-row">
+        <label className="kyc-upload">
+          {ocr ? 'Reading...' : 'Photo of invoice'}
+          <input
+            type="file" accept="image/*" hidden disabled={Boolean(ocr)}
+            onChange={e => { readPhoto(e.target.files[0]); e.target.value = '' }}
+          />
+        </label>
         <button type="button" className="small" onClick={() => setLines(cur => [...cur, blankLine()])}>+ Add item</button>
         <button type="button" className="small ghost" onClick={() => setShowPaste(!showPaste)}>
           {showPaste ? 'Close' : 'Paste or upload'}
         </button>
       </div>
+      {ocr && <p className="kyc-small">{ocr.label}{ocr.pct ? ` ${ocr.pct}%` : ''}</p>}
 
       {showPaste && (
         <div className="rai-card">
