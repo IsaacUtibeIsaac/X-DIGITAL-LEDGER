@@ -1,4 +1,5 @@
 import { newId } from '../../lib/newId.js'
+import { getBig, setBig } from '../../lib/bigStore.js'
 const KEY = 'dl_products'
 const ADJ_KEY = 'dl_adjustments'
 const MAX_PHOTOS = 3
@@ -40,14 +41,14 @@ function normalise(p) {
 
 export function loadProducts() {
   try {
-    return (JSON.parse(localStorage.getItem(KEY)) || []).map(normalise)
+    return (JSON.parse(getBig(KEY)) || []).map(normalise)
   } catch {
     return []
   }
 }
 
 function save(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)) } catch {}
+  setBig(KEY, JSON.stringify(list))
 }
 
 export function addProduct(f) {
