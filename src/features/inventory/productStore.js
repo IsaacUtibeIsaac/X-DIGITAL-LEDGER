@@ -301,3 +301,36 @@ export function clearImageSignatures(id) {
   save(next)
   return next
 }
+
+// Adds many products at once from the import screen. Saves a single time.
+export function importProducts(forms) {
+  const made = forms.map(f => {
+    const units = [{ name: f.baseUnit.trim() || 'piece', size: 1, price: Number(f.basePrice) || 0 }]
+    if (String(f.bigName).trim() && Number(f.bigSize) > 1) {
+      units.push({ name: String(f.bigName).trim(), size: Number(f.bigSize), price: Number(f.bigPrice) || 0 })
+    }
+    const stockUnit = units.find(u => u.name === f.stockUnit) || units[0]
+    return {
+      id: newId(),
+      name: f.name.trim(),
+      brand: (f.brand || '').trim(),
+      category: (f.category || '').trim(),
+      barcode: (f.barcode || '').trim(),
+      baseUnit: units[0].name,
+      units,
+      quantity: (Number(f.quantity) || 0) * stockUnit.size,
+      reorderLevel: (Number(f.reorder) || 0) * stockUnit.size,
+      unitCost: (Number(f.cost) || 0) / stockUnit.size,
+      expiry: f.expiry || '',
+      imgSigs: [],
+      createdAt: new Date().toISOString()
+    }
+  })
+  const next = [...made, ...loadProducts()]
+  save(next)
+  logChange({
+    itemId: '', itemName: 'Spreadsheet import', change: 0, unit: '',
+    reason: 'Bulk import', note: made.length + ' products added'
+  })
+  return next
+}
