@@ -7,6 +7,7 @@ import {
 } from '../features/inventory/productStore.js'
 import ItemEditor from '../features/inventory/ItemEditor.jsx'
 import DiscountsPanel from '../features/discounts/DiscountsPanel.jsx'
+import ImportScreen from '../features/inventory/ImportScreen.jsx'
 import BarcodeScanner from '../features/scan/BarcodeScanner.jsx'
 import ImageCapture from '../features/scan/ImageCapture.jsx'
 import { MAX_PHOTOS_PER_ITEM } from '../features/scan/imageMatch.js'
@@ -58,6 +59,14 @@ export default function Inventory() {
     )
   }
 
+  if (view === 'import' && canManage) {
+    return (
+      <div className="screen">
+        <ImportScreen onDone={() => { setItems(loadProducts()); setView('items') }} />
+      </div>
+    )
+  }
+
   if (view === 'discounts' && canManage) {
     return (
       <div className="screen">
@@ -91,6 +100,7 @@ export default function Inventory() {
         <>
           <div className="rai-row">
             <button type="button" className="small" onClick={() => setView('discounts')}>Discounts</button>
+            <button type="button" className="small" onClick={() => setView('import')}>Import from spreadsheet</button>
           </div>
           <div className="grid2">
             <input name="name" placeholder="Item name" value={form.name} onChange={change} />
