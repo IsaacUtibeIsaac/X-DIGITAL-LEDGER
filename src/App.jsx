@@ -8,6 +8,7 @@ import BottomNav from './components/BottomNav.jsx'
 import PoweredBy from './components/PoweredBy.jsx'
 import RaiBanner from './components/RaiBanner.jsx'
 import SyncStatus from './components/SyncStatus.jsx'
+import StorageWarning from './components/StorageWarning.jsx'
 import Login from './screens/Login.jsx'
 import Onboarding from './screens/Onboarding.jsx'
 import Home from './screens/Home.jsx'
@@ -395,6 +396,8 @@ export default function App() {
           </header>
 
           <RaiBanner role={role} />
+
+          <StorageWarning />
 
           {staleData && (
             <div className="sync-banner">
