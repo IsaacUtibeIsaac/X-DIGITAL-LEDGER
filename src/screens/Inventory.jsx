@@ -23,7 +23,7 @@ const empty = {
 export default function Inventory() {
   const role = getRole()
   const canManage = role === 'Manager'
-  const [items, setItems] = useState(loadProducts())
+  const [items, setItems] = useState(loadProducts)
   const [form, setForm] = useState(empty)
   const [search, setSearch] = useState('')
   const [editId, setEditId] = useState(null)
