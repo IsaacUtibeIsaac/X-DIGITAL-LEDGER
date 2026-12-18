@@ -29,6 +29,7 @@ export default function Inventory() {
   const [editId, setEditId] = useState(null)
   const [scanning, setScanning] = useState(false)
   const [view, setView] = useState('items')
+  const [limit, setLimit] = useState(50)
 
   const editItem = items.find(p => p.id === editId)
   if (editItem && canManage) {
@@ -156,9 +157,9 @@ export default function Inventory() {
 
       <h3>Items ({items.length})</h3>
       <p>Total inventory value: ₦{Math.round(inventoryValue(items)).toLocaleString()}</p>
-      <input placeholder="Search name, brand, category or barcode" value={search} onChange={e => setSearch(e.target.value)} />
+      <input placeholder="Search name, brand, category or barcode" value={search} onChange={e => { setSearch(e.target.value); setLimit(50) }} />
       <p>{canManage ? 'Tap an item to edit it.' : 'View only. Switch to the manager role to edit.'}</p>
-      {shown.map(p => (
+      {shown.slice(0, limit).map(p => (
         <div key={p.id} className="row" onClick={canManage ? () => setEditId(p.id) : undefined}>
           <div>
             <b>{p.name}</b>{p.brand ? ` · ${p.brand}` : ''}{p.category ? ` · ${p.category}` : ''}{(p.imgSigs || []).length ? ' · 📷' : ''}
@@ -175,6 +176,11 @@ export default function Inventory() {
           </span>
         </div>
       ))}
+      {shown.length > limit && (
+        <button type="button" onClick={() => setLimit(limit + 50)}>
+          Show more ({shown.length - limit} left)
+        </button>
+      )}
     </div>
   )
 }
