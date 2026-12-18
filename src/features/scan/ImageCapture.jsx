@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { fileToSignature } from './imageMatch.js'
+import { fileToThumb } from '../library/thumb.js'
 
-// Opens the phone camera, turns the photo into a number list and hands it back.
-// The photo itself is not stored.
-export default function ImageCapture({ label, onSignature }) {
+// Opens the phone camera and turns the photo into a number list for matching.
+// The photo itself is not kept on this phone. If onThumb is given, a small copy is also
+// handed back, so the manager can share it with the library.
+export default function ImageCapture({ label, onSignature, onThumb }) {
   const ref = useRef(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -15,7 +17,13 @@ export default function ImageCapture({ label, onSignature }) {
     setBusy(true)
     setErr('')
     try {
-      onSignature(await fileToSignature(file))
+      const sig = await fileToSignature(file)
+      if (onThumb) {
+        let thumb = ''
+        try { thumb = await fileToThumb(file) } catch {}
+        onThumb(thumb)
+      }
+      onSignature(sig)
     } catch {
       setErr('Could not read that photo. Please try again.')
     }
