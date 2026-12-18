@@ -31,7 +31,7 @@ function PriceTag({ p, u }) {
 
 export default function Sell() {
   const role = getRole()
-  const [items] = useState(loadProducts())
+  const [items] = useState(loadProducts)
   const [text, setText] = useState('')
   const [lines, setLines] = useState([])
   const linesRef = useRef([])
@@ -41,8 +41,8 @@ export default function Sell() {
   const [scanning, setScanning] = useState(false)
   const [message, setMessage] = useState('')
   const [lastSale, setLastSale] = useState(null)
-  const [sales, setSales] = useState(loadSales())
-  const [voids, setVoids] = useState(loadVoids())
+  const [sales, setSales] = useState(loadSales)
+  const [voids, setVoids] = useState(loadVoids)
   const [matches, setMatches] = useState(null)
 
   function commit(next) {
