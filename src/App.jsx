@@ -9,6 +9,8 @@ import PoweredBy from './components/PoweredBy.jsx'
 import RaiBanner from './components/RaiBanner.jsx'
 import SyncStatus from './components/SyncStatus.jsx'
 import StorageWarning from './components/StorageWarning.jsx'
+import { recordSession } from './lib/psi.js'
+import { saveIdentity, loadIdentity, saveMember, loadMember, clearIdentity } from './lib/offlineSession.js'
 import Login from './screens/Login.jsx'
 import Onboarding from './screens/Onboarding.jsx'
 import Home from './screens/Home.jsx'
@@ -118,13 +120,28 @@ export default function App() {
     }
 
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+      if (data.session) {
+        saveIdentity(data.session)
+        setSession(data.session)
+      } else {
+        // No network and the saved sign-in has expired: let the person this phone knows carry on
+        const known = loadIdentity()
+        if (known && !navigator.onLine) {
+          setSession({ user: { id: known.id, email: known.email }, offline: true })
+        } else {
+          setSession(null)
+        }
+      }
       setLoading(false)
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange(
       (event, newSession) => {
         if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+        // The first check can report "no session" while offline. Keep the offline sign-in in that case.
+        if (!newSession && event === 'INITIAL_SESSION' && !navigator.onLine) return
+        if (newSession) saveIdentity(newSession)
+        if (event === 'SIGNED_OUT') clearIdentity()
         setSession(newSession)
       }
     )
@@ -166,11 +183,18 @@ export default function App() {
 
     fetchMembership(userId).then(res => {
       if (!live) return
+      let m = res.membership
       if (res.error) {
-        setMember({ status: 'error', error: res.error.message || 'Could not reach the database.' })
-        return
+        // No network: use the role this phone last confirmed for this person
+        const cached = loadMember(userId)
+        if (!cached) {
+          setMember({ status: 'error', error: res.error.message || 'Could not reach the database.' })
+          return
+        }
+        m = cached
+      } else if (m) {
+        saveMember(userId, m)
       }
-      const m = res.membership
       if (!m) {
         setMember({ status: 'none' })
         return
@@ -188,6 +212,7 @@ export default function App() {
       setRoleState(m.role)
       setTab(tabsByRole[m.role][0])
       setMember({ status: 'ready', data: m })
+      if (!res.error) recordSession('dl', m.business_id)
     })
 
     return () => { live = false }
@@ -273,6 +298,7 @@ export default function App() {
   async function signOut() {
     const result = await signOutAndWipe(role)
     if (!result.cancelled) {
+      clearIdentity()
       setMember({ status: 'idle' })
       setSyncStatus({ state: 'idle' })
     }
