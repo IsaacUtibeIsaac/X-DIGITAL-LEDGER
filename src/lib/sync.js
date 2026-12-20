@@ -325,7 +325,7 @@ export function createSync(client, storage) {
       }
     }
 
-    const timer = setInterval(run, 15000)
+    const timer = setInterval(run, 30000)
     const onOnline = () => run()
     const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') run() }
     if (typeof window !== 'undefined') {
